@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Agent Dashboard</title>
+</head>
+<body>
+
+<h2>Agent Dashboard</h2>
+
+<button onclick="logout()">Logout</button>
+
+<h3>Assigned Tickets</h3>
+
+<table border="1">
+    <thead>
+        <tr>
+            <th>Ticket ID</th>
+            <th>Issue Type</th>
+            <th>Priority</th>
+            <th>Summary</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody id="ticketTable">
+    </tbody>
+</table>
+
+<script>
+
+async function loadTickets() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please login first");
+        window.location.href = "/login-page";
+        return;
+    }
+
+    // Decode JWT to get agent_id
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const agentId = payload.agent_id;
+
+    const response = await fetch(`/agent/${agentId}/tickets`, {
+        method: "GET",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        alert(data.error);
+        return;
+    }
+
+    const table = document.getElementById("ticketTable");
+    table.innerHTML = "";
+
+    data.forEach(ticket => {
+        const row = `
+            <tr>
+                <td>${ticket.ticket_id}</td>
+                <td>${ticket.issue_type}</td>
+                <td>${ticket.priority}</td>
+                <td>${ticket.summary}</td>
+                <td>
+                    <select onchange="updateStatus(${ticket.ticket_id}, this.value)">
+                        <option value="Open" ${ticket.status === "Open" ? "selected" : ""}>Open</option>
+                        <option value="In Progress" ${ticket.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                        <option value="Resolved" ${ticket.status === "Resolved" ? "selected" : ""}>Resolved</option>
+                    </select>
+                </td>
+            </tr>
+        `;
+        table.innerHTML += row;
+    });
+}
+
+async function updateStatus(ticketId, newStatus) {
+
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`/ticket/${ticketId}/update`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+            status: newStatus
+        })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        alert(data.error);
+    } else {
+        alert("Status updated successfully");
+        loadTickets();  // refresh table
+    }
+}
+
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "/login-page";
+}
+
+// Load tickets when page opens
+loadTickets();
+
+</script>
+
+</body>
+</html>

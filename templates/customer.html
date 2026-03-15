@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customer Support</title>
+</head>
+<body>
+
+<h2>Customer Support Portal</h2>
+
+<form id="ticketForm">
+    <label>Describe your issue:</label><br><br>
+    <textarea id="message" rows="4" cols="50" required></textarea><br><br>
+
+    <button type="submit">Submit Ticket</button>
+    <button type="button" onclick="startRecording()">🎤 Record Voice</button>
+</form>
+
+<h3>Response</h3>
+<p id="responseMessage"></p>
+
+<script>
+
+// 🎤 Browser Speech Recognition
+function startRecording() {
+
+    if (!('webkitSpeechRecognition' in window)) {
+        alert("Speech recognition not supported in this browser.");
+        return;
+    }
+
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.start();
+
+    recognition.onstart = function() {
+        alert("Listening... Speak now.");
+    };
+
+    recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("message").value = transcript;
+    };
+
+    recognition.onerror = function(event) {
+        alert("Error occurred: " + event.error);
+    };
+}
+
+// ✍ Normal submission
+document.getElementById("ticketForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const message = document.getElementById("message").value;
+
+    const response = await fetch("/predict", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        document.getElementById("responseMessage").innerText = data.error;
+        return;
+    }
+
+    document.getElementById("responseMessage").innerHTML = `
+        Ticket Created Successfully! <br>
+        Ticket ID: ${data.ticket_id} <br>
+        Issue Type: ${data.intent} <br>
+        Priority: ${data.priority} <br>
+        Assigned Agent: ${data.assigned_agent || "Not Assigned"}
+    `;
+
+    document.getElementById("ticketForm").reset();
+});
+
+</script>
+
+</body>
+</html>

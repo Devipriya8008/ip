@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manager Dashboard</title>
+    <style>
+        .card {
+            display: inline-block;
+            width: 200px;
+            padding: 20px;
+            margin: 15px;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .total { background-color: #3498db; }
+        .resolved { background-color: #2ecc71; }
+        .pending { background-color: #f39c12; }
+        .breached { background-color: #e74c3c; }
+    </style>
+</head>
+<body>
+
+<h2>Manager Dashboard</h2>
+
+<button onclick="logout()">Logout</button>
+
+<div id="dashboard">
+    <div class="card total">
+        <h3>Total Tickets</h3>
+        <p id="total">0</p>
+    </div>
+
+    <div class="card resolved">
+        <h3>Resolved Tickets</h3>
+        <p id="resolved">0</p>
+    </div>
+
+    <div class="card pending">
+        <h3>Pending Tickets</h3>
+        <p id="pending">0</p>
+    </div>
+
+    <div class="card breached">
+        <h3>SLA Breached</h3>
+        <p id="breached">0</p>
+    </div>
+</div>
+
+<script>
+async function loadAnalytics() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please login first");
+        window.location.href = "/login-page";
+        return;
+    }
+
+    const response = await fetch("/analytics/overview", {
+        method: "GET",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        alert(data.error);
+        return;
+    }
+
+    document.getElementById("total").innerText = data.total_tickets;
+    document.getElementById("resolved").innerText = data.resolved_tickets;
+    document.getElementById("pending").innerText = data.pending_tickets;
+    document.getElementById("breached").innerText = data.sla_breached_tickets;
+}
+
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "/login-page";
+}
+
+loadAnalytics();
+</script>
+
+</body>
+</html>
